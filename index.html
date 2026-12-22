@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mindset: qadam-baqadam fikrlash</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main>
+<header>
+  <span class="badge">Mindset</span>
+  <h1>Fikrlashni qadam-baqadam o‘stiring</h1>
+  <p>5–6 yoshdan kattalargacha: rang va shakllardan boshlab murakkab tahlilgacha, har kuni bir qadam.</p>
+  <div class="row">
+    <button class="main" onclick="start()">Testni boshlash</button>
+    <button onclick="sample()">Sertifikat namunasi</button>
+  </div>
+</header>
+
+<h2>Yosh va ko‘nikmalar</h2>
+<div class="grid">
+  <button class="glass" onclick="play(0)"><b>5–7 yosh</b><span>Vizual idrok: rang va shakllarni farqlash</span></button>
+  <button class="glass" onclick="play(1)"><b>8–11 yosh</b><span>Naqsh va diqqat: qonuniyatni payqash</span></button>
+  <button class="glass" onclick="play(2)"><b>12–16 yosh</b><span>Mantiq va ketma-ketlik: xulosa chiqarish</span></button>
+  <button class="glass" onclick="play(3)"><b>17+</b><span>Tahlil va ssenariylar: qaror qabul qilish</span></button>
+</div>
+
+<h2>Qanday ishlaydi?</h2>
+<ol class="grid" style="list-style:none">
+  <li class="glass"><h3>1. Bot eslatmalari</h3><p>Telegram bot mashq vaqtini eslatib turadi.</p></li>
+  <li class="glass"><h3>2. Saytda mashq</h3><p>Yoshingizga mos topshiriqlarni bajarasiz.</p></li>
+  <li class="glass"><h3>3. Sertifikat va tahlil</h3><p>Natijangizni ko‘rasiz va sertifikat olasiz.</p></li>
+</ol>
+</main>
+
+<dialog id="dlg" aria-label="Mindset testi">
+  <div class="top"><span class="badge">Mindset</span><button onclick="dlg.close()">Yopish</button></div>
+  <div id="view"></div>
+</dialog>
+
+<script src="index.js"></script>
+</body>
+</html>
