@@ -1,5 +1,24 @@
 const $=id=>document.getElementById(id), dlg=$('dlg'), view=$('view');
 const tg=window.Telegram?.WebApp, inTg=!!tg&&tg.platform!=='unknown';
+const API_URL = "https://telegram-bot-kbc3.onrender.com"; // Render'dagi bot manzili
+
+async function sendResultToBot({ name, level, topic, score, total }) {
+  if (!tg || !tg.initData) {
+    console.warn("Telegram ichida ochilmagan, natija yuborilmadi");
+    return false;
+  }
+  try {
+    const res = await fetch(`${API_URL}/api/result`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ initData: tg.initData, name, level, topic, score, total }),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error("Natija yuborishda xato:", err);
+    return false;
+  }
+}
 if(inTg){tg.ready();tg.expand();}
 
 /* ===== Tillar: har matn [uz, ru, en] ===== */
@@ -207,15 +226,13 @@ function next(){
  if(++k<total())return show();
  const totalQ=total();
  view.innerHTML=`<h2>${T(UI.res)}: ${score}/${totalQ}</h2>`;
- if(inTg&&typeof tg.sendData==='function'){
-  tg.sendData(JSON.stringify({
-   name:tg.initDataUnsafe?.user?.first_name||'',
-   ageGroup,
-   topic:g[1][0],
-   score,
-   total:totalQ
-  }));
- }
+ sendResultToBot({
+   name: tg?.initDataUnsafe?.user?.first_name || '',
+   level: ageGroup,        // "5-7", "8-11" yoki "12+"
+   topic: g[1][0],         // "Naqsh", "Ortiqchasini top" va hokazo
+   score: score,
+   total: totalQ
+ });
 }
 $('x').onclick=()=>dlg.close();
 dlg.addEventListener('close',stop);
