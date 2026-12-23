@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime, timedelta, timezone
 import json
 import logging
 import os
@@ -11,6 +12,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
+    CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -31,7 +33,20 @@ WEBAPP_URL = (
 ).strip()
 PORT = int(os.getenv("PORT", "10000"))
 
+# Admin Telegram ID (Render Environment Variables ga ADMIN_ID qo'shing)
+# Agar kiritilmasa, bot adminga xabar yubormaydi va tugmani ko'rsatmaydi.
+ADMIN_ID_RAW = os.getenv("ADMIN_ID", "0").strip()
+ADMIN_ID = int(ADMIN_ID_RAW) if ADMIN_ID_RAW.isdigit() else 0
+ADMIN_USERNAME = "shermetov_cs"
+
+# Toshkent vaqti (UTC+5)
+TASHKENT_TZ = timezone(timedelta(hours=5))
+
 DATA_FILE = Path("users.json")
+
+
+def now_tashkent_str() -> str:
+  return datetime.now(TASHKENT_TZ).strftime("%Y-%m-%d %H:%M")
 
 
 def load_users() -> dict[int, dict[str, Any]]:
@@ -65,12 +80,41 @@ class RegistrationStates(StatesGroup):
 dp = Dispatcher(storage=MemoryStorage())
 
 
-def build_webapp_keyboard() -> InlineKeyboardMarkup:
-  return InlineKeyboardMarkup(
-      inline_keyboard=[[
+def is_admin(user_id: int) -> bool:
+  return ADMIN_ID != 0 and user_id == ADMIN_ID
+
+
+def build_main_keyboard(user_id: int) -> InlineKeyboardMarkup:
+  buttons = [
+      [
           InlineKeyboardButton(
               text="Testni boshlash (Mindset)",
               web_app=WebAppInfo(url=WEBAPP_URL),
+          )
+      ],
+      [
+          InlineKeyboardButton(
+              text="Adminga bog‘lanish",
+              callback_data="contact_admin",
+          )
+      ],
+  ]
+  if is_admin(user_id):
+    buttons.append([
+        InlineKeyboardButton(
+            text="Foydalanuvchilar",
+            callback_data="admin_users",
+        )
+    ])
+  return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+
+def build_contact_admin_keyboard() -> InlineKeyboardMarkup:
+  return InlineKeyboardMarkup(
+      inline_keyboard=[[
+          InlineKeyboardButton(
+              text="Admin",
+              url=f"https://t.me/{ADMIN_USERNAME}",
           )
       ]]
   )
@@ -96,7 +140,7 @@ async def cmd_start(message: Message, state: FSMContext) -> None:
     await message.answer(
         f"Xush kelibsiz, {existing['full_name']}!\n"
         "Ismni o‘zgartirish uchun /edit_name buyrug‘idan foydalaning.",
-        reply_markup=build_webapp_keyboard(),
+        reply_markup=build_main_keyboard(user_id),
     )
     return
 
@@ -124,7 +168,7 @@ async def cmd_edit_name(message: Message, state: FSMContext) -> None:
 
 
 @dp.message(RegistrationStates.waiting_full_name, F.text)
-async def process_full_name(message: Message, state: FSMContext) -> None:
+async def process_full_name(message: Message, state: FSMContext, bot: Bot) -> None:
   if not message.from_user or not message.text:
     return
 
@@ -144,15 +188,43 @@ async def process_full_name(message: Message, state: FSMContext) -> None:
     )
     return
 
-  is_update = message.from_user.id in USERS_DB
+  user_id = message.from_user.id
+  is_update = user_id in USERS_DB
+  joined_at = (
+      USERS_DB[user_id].get("joined_at", now_tashkent_str())
+      if is_update
+      else now_tashkent_str()
+  )
 
-  USERS_DB[message.from_user.id] = {
-      "user_id": message.from_user.id,
+  USERS_DB[user_id] = {
+      "user_id": user_id,
       "username": message.from_user.username,
       "full_name": full_name,
+      "joined_at": joined_at,
   }
   save_users(USERS_DB)
   await state.clear()
+
+  # Yangi foydalanuvchi qo'shilganda adminga xabar yuborish
+  if not is_update and ADMIN_ID != 0 and user_id != ADMIN_ID:
+    username_text = (
+        f"@{message.from_user.username}"
+        if message.from_user.username
+        else "yo‘q"
+    )
+    admin_msg = (
+        "Yangi foydalanuvchi qo‘shildi!\n\n"
+        f"Ism-familiya: {full_name}\n"
+        f"Username: {username_text}\n"
+        f"ID: `{user_id}`\n"
+        f"Qo‘shilgan vaqt: {joined_at}"
+    )
+    try:
+      await bot.send_message(
+          chat_id=ADMIN_ID, text=admin_msg, parse_mode="Markdown"
+      )
+    except Exception as e:
+      logger.warning("Adminga xabar yuborib bo‘lmadi: %s", e)
 
   if not WEBAPP_URL.startswith("https://"):
     await message.answer(
@@ -164,8 +236,59 @@ async def process_full_name(message: Message, state: FSMContext) -> None:
   prefix = "Ismingiz yangilandi" if is_update else "Tayyor"
   await message.answer(
       f"{prefix}, {full_name}! Endi testni boshlashingiz mumkin:",
-      reply_markup=build_webapp_keyboard(),
+      reply_markup=build_main_keyboard(user_id),
   )
+
+
+@dp.callback_query(F.data == "contact_admin")
+async def cb_contact_admin(callback: CallbackQuery) -> None:
+  text = (
+      "Fikr va takliflaringiz biz uchun muhim!\n\n"
+      "• Botda yana qanday o‘zgarishlar bo‘lishini xohlaysiz?\n"
+      "• Qanday qiziqarli, fikrlashni oshiradigan savollar qo‘shilishini xohlaysiz?\n\n"
+      "Quyidagi tugma orqali to‘g‘ridan-to‘g‘ri adminga yozishingiz mumkin:"
+  )
+  if callback.message:
+    await callback.message.answer(
+        text,
+        reply_markup=build_contact_admin_keyboard(),
+    )
+  await callback.answer()
+
+
+@dp.callback_query(F.data == "admin_users")
+async def cb_admin_users(callback: CallbackQuery) -> None:
+  if not callback.from_user or not is_admin(callback.from_user.id):
+    await callback.answer("Bu bo‘lim faqat admin uchun.", show_alert=True)
+    return
+
+  if not USERS_DB:
+    if callback.message:
+      await callback.message.answer("Hozircha ro‘yxatdan o‘tganlar yo‘q.")
+    await callback.answer()
+    return
+
+  lines = [f"Foydalanuvchilar ro‘yxati ({len(USERS_DB)} ta):\n"]
+  for idx, u in enumerate(USERS_DB.values(), start=1):
+    name = u.get("full_name", "Noma'lum")
+    joined = u.get("joined_at", "Noma'lum")
+    uname = f"@{u['username']}" if u.get("username") else "username yo‘q"
+    lines.append(f"{idx}. {name} ({uname}) — {joined}")
+
+  # Telegram 4096 belgilik cheklovi uchun bo'lib yuborish
+  chunk = ""
+  for line in lines:
+    if len(chunk) + len(line) + 1 > 3900:
+      if callback.message:
+        await callback.message.answer(chunk)
+      chunk = line + "\n"
+    else:
+      chunk += line + "\n"
+
+  if chunk and callback.message:
+    await callback.message.answer(chunk)
+
+  await callback.answer()
 
 
 @dp.message(F.web_app_data)
