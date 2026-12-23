@@ -35,7 +35,7 @@ PORT = int(os.getenv("PORT", "10000"))
 
 # Admin Telegram ID (Render Environment Variables ga ADMIN_ID qo'shing)
 # Agar kiritilmasa, bot adminga xabar yubormaydi va tugmani ko'rsatmaydi.
-ADMIN_ID_RAW = os.getenv("ADMIN_ID", "0").strip()
+ADMIN_ID_RAW = os.getenv("ADMIN_ID", "5432806576").strip()
 ADMIN_ID = int(ADMIN_ID_RAW) if ADMIN_ID_RAW.isdigit() else 0
 ADMIN_USERNAME = "shermetov_cs"
 
