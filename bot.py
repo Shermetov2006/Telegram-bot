@@ -336,14 +336,15 @@ async def process_full_name(
 
 
 @dp.message(F.web_app_data)
-async def handle_webapp_data(message: Message) -> None:
+async def handle_webapp_data(message: Message, bot: Bot) -> None:
     if not message.from_user:
         return
 
     pool = require_pool()
     raw = message.web_app_data.data
     user = await db.get_user(pool, message.from_user.id)
-    full_name = (
+
+    db_name = (
         (user.get("full_name") if user else None)
         or message.from_user.full_name
         or "Foydalanuvchi"
@@ -351,21 +352,46 @@ async def handle_webapp_data(message: Message) -> None:
 
     try:
         payload = json.loads(raw)
-        score = payload.get("score", "N/A")
-        level = str(payload.get("level", "Umumiy"))
-        if isinstance(score, (int, float)) or (isinstance(score, str) and score.isdigit()):
-            if user:
-                await db.add_score(pool, message.from_user.id, level, int(score))
-        text = (
-            "Sertifikat (Demo)\n"
-            f"Foydalanuvchi: {full_name}\n"
-            f"Bosqich: {level}\n"
-            f"Natija: {score}"
-        )
-    except Exception:
-        text = f"WebApp natijasi qabul qilindi: {raw}"
 
-    await message.answer(text)
+        name = str(payload.get("name") or db_name).strip()
+        age_group = str(
+            payload.get("ageGroup") or payload.get("age_group") or "-"
+        ).strip()
+        topic = str(
+            payload.get("topic") or payload.get("level") or "Umumiy"
+        ).strip()
+
+        score_raw = payload.get("score")
+        total_raw = payload.get("total")
+
+        if isinstance(score_raw, (int, float)) and not isinstance(score_raw, bool):
+            score_int = int(score_raw)
+            if user:
+                await db.add_score(pool, message.from_user.id, topic, score_int)
+
+            if (
+                isinstance(total_raw, (int, float))
+                and not isinstance(total_raw, bool)
+                and int(total_raw) > 0
+            ):
+                score_part = f"{score_int}/{int(total_raw)} dan"
+            else:
+                score_part = f"{score_int} ball"
+
+            formatted = f"{name} > {age_group} > {topic} > {score_part}"
+
+            await message.answer(formatted)
+
+            if ADMIN_ID != 0 and message.from_user.id != ADMIN_ID:
+                try:
+                    await bot.send_message(chat_id=ADMIN_ID, text=formatted)
+                except Exception as e:
+                    logger.warning("Adminga natija yuborilmadi: %s", e)
+            return
+    except Exception:
+        pass
+
+    await message.answer(f"WebApp natijasi qabul qilindi: {raw}")
 
 
 async def broadcast_reminder(bot: Bot, period: str) -> None:

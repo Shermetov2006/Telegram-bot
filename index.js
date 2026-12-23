@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), dlg=$('dlg'), view=$('view');
 const tg=window.Telegram?.WebApp, inTg=!!tg&&tg.platform!=='unknown';
 if(inTg){tg.ready();tg.expand();}
- 
+
 /* ===== Tillar: har matn [uz, ru, en] ===== */
 let L=0;
 const T=a=>a[L], w=s=>s.split(' ');
@@ -15,7 +15,7 @@ const UI={
  how:['Qanday eslab qolinadi?','Как запомнить?','How to remember?'],
  same:['Bir xil!','Совпало!','Match!']
 };
- 
+
 /* ===== Takrorlanadigan tasodif: til almashsa ham savol o‘zgarmaydi ===== */
 let seed=1;
 const rnd=n=>(seed=seed*48271%2147483647)%n;
@@ -27,7 +27,7 @@ const num=(q,art,n,why,more)=>ch(q,art,n,mix([n+1,n-1,n+2,n+3,n-2].filter(v=>v>0
 const big=s=>`<p class="big">${s}</p>`;
 const grid=(cells,cols,cls='')=>`<div class="cells ${cls}" style="grid-template-columns:repeat(${cols},44px)">${cells}</div>`;
 const Qn=['So‘roq belgisi o‘rnida nima?','Что вместо знака вопроса?','What replaces the question mark?'];
- 
+
 /* ===== Ma’lumotlar ===== */
 const CATS=['🍎🍌🍇🍓🍉','🐶🐱🐘🦁🐰','🚗🚌🚲✈🚂','👕👖🧦🧢🧥','🥕🥒🍅🥔🧅','⚽🏀🎾🏐🏓'].map(s=>[...s]);
 const ALL=CATS.flat();
@@ -43,7 +43,7 @@ const CODE=[w('BOLA NON GUL TOG KITOB DARS QALAM OLMA BALIQ DOST VATAN BILIM AQL
  w('МИР ДОМ КОТ ЛЕС САД СОН НОС РОТ МАК ДУБ КИТ ЛУК СЫР МЯЧ ЛЕВ ВОЛК РЕКА ГОРА ЛУНА ЗИМА'),
  w('BOOK TREE STAR MOON FISH BIRD MILK SNOW RAIN WIND LAMP DOOR BLUE GOLD KING SHIP FARM ROAD LEAF CAKE')];
 const ABC=['ABCDEFGHIJKLMNOPQRSTUVWXYZ','АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ','ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
- 
+
 /* ===== Rasmlar: nechta rasm qo‘shsangiz, shu sonni yozing (har biri 10 tagacha) ===== */
 const PHOTOS={m:10,f:10};
 const ZOOM=2.6; /* yuzga yaqinlashtirish: 1 = rasm to‘liq */
@@ -51,7 +51,7 @@ const FNAMES={
  m:[w('Aziz Bek Sardor Jasur Timur Otabek Rustam Anvar Farrux Davron'),w('Азиз Бек Сардор Жасур Тимур Отабек Рустам Анвар Фаррух Даврон')],
  f:[w('Dilda Lola Nodira Malika Sevara Kamola Zarina Madina Nigora Shahlo'),w('Дильда Лола Нодира Малика Севара Камола Зарина Мадина Нигора Шахло')]
 };
- 
+
 /* ===== O‘yinlar: [yosh, nom, yasovchi(k = 0..19), savollar soni, yo‘riqnoma] ===== */
 const G=[
 [0,['Naqsh','Узор','Pattern'],k=>{const s=pick(ALL,3),p=['ab','aab','abb','abc'][k%4],f=i=>s['abc'.indexOf(p[i%p.length])],n=5+k%3;
@@ -76,7 +76,7 @@ const G=[
  while(st.length){const c=st.at(-1),x=c%n,y=c/n|0,nb=[[0,x,y-1],[1,x+1,y],[2,x,y+1],[3,x-1,y]].filter(([,a,b])=>a>=0&&b>=0&&a<n&&b<n&&!seen.has(b*n+a));
   if(!nb.length){st.pop();continue;}const[d,a,b]=nb[rnd(nb.length)],m=b*n+a;walls[c][d]=0;walls[m][(d+2)%4]=0;seen.add(m);st.push(m);}
  return{q:T(['Quyonni sabzigacha olib boring','Доведи зайца до морковки','Lead the rabbit to the carrot']),art:'',maze:{n,walls},why:''};},10],
- 
+
 [1,['Sonli naqsh','Числовой узор','Number pattern'],k=>{const s=1+k%5,d=2+(k/5|0),a=[s];for(let i=0;i<4;i++)a.push(a[i]+d+i*(1+k%2));
  return num(T(Qn),big(a.slice(0,4).join(', ')+', ❓'),a[4],`+${a.slice(1).map((v,i)=>v-a[i]).join(', +')}`);}],
 [1,['Shakl tenglamasi','Уравнения с фигурами','Shape equations'],k=>{const x=3+k,y=1+rnd(9);
@@ -93,7 +93,6 @@ const G=[
  return ch(T(['Qaysi son ko‘rsatildi?','Какое число было показано?','Which number was shown?']),'',s,bad,g.join(' | '),{show:big(s)});},20,
  ['Uzun sonni 2 xonali bo‘laklarga ajrating va har bo‘lakni bitta son deb o‘qing: 49 16 25. Tanish qonuniyat izlang (yil, yosh, kvadratlar).','Разбейте длинное число на пары и читайте каждую как одно число: 49 16 25. Ищите знакомое: год, возраст, квадраты.','Split the long number into pairs and read each as one number: 49 16 25. Look for something familiar: a year, an age, squares.']],
 [1,['Yuz va ism','Лицо и имя','Faces and names'],k=>{
- /* har savolda bitta jins: 1, 3, 5... o‘g‘illar; 2, 4, 6... qizlar */
  const t=k%2?'f':'m',size=i=>i<7?4:i<14?5:6;
  const keep=seed;seed=777;const queue=mix([...Array(PHOTOS[t]).keys()]);seed=keep;
  let from=0;for(let i=k%2;i<k;i+=2)from+=size(i);
@@ -103,11 +102,10 @@ const G=[
  const rows=who.map(p=>`<span style="display:inline-block;margin:6px;font-size:1rem;letter-spacing:0">${p.img}<br>${p.name}</span>`).join('');
  return{q:T(['Har bir rasmga ismini tanlang','Подберите имя к каждому лицу','Choose a name for each face']),art:'',match:mix(who),names:mix(who.map(p=>p.name)),show:big(rows),why:rows};},20,
  ['Yuzdagi bitta belgini toping (soqol, soch, yosh). Ismni ovozsiz 2 marta takrorlang va shu belgiga kulgili rasm bilan bog‘lang.','Найдите примету (борода, волосы, возраст). Дважды повторите имя про себя и свяжите с приметой смешным образом.','Find one feature (beard, hair, age). Repeat the name silently twice and tie it to the feature with a funny picture.']],
- 
+
 [2,['Ketma-ketlik','Последовательность','Sequences'],k=>{const a=1+k%3,b=1+(k/3|0),f=n=>a*n*n+b*n;
  return num(T(Qn),big([1,2,3,4,5].map(f).join(', ')+', ❓'),f(6),`${a}n² + ${b}n, n = 6`);}],
 [2,['Rostgo‘y va yolg‘onchi','Рыцари и лжецы','Knights and liars'],k=>{
- /* gap(o‘zi, sherigi) rostmi; 1 = rostgo‘y */
  const S=[[(m,o)=>!m&&!o,['Ikkalamiz ham yolg‘onchimiz','Мы оба лжецы','We are both liars']],[(m,o)=>!m||!o,['Kamida bittamiz yolg‘onchi','Хотя бы один из нас лжец','At least one of us is a liar']],[(m,o)=>m===o,['Biz bir xilmiz','Мы одного типа','We are the same type']],[(m,o)=>m!==o,['Biz har xilmiz','Мы разных типов','We are different types']],[(m,o)=>!!o,['Sherigim rostgo‘y','Мой друг рыцарь','My partner is a knight']],[(m,o)=>!o,['Sherigim yolg‘onchi','Мой друг лжец','My partner is a liar']],[(m,o)=>m&&o,['Ikkalamiz ham rostgo‘ymiz','Мы оба рыцари','We are both knights']]];
  const W=[[1,1],[1,0],[0,1],[0,0]],list=[];
  S.forEach(s=>S.forEach(t=>{const ok=W.filter(([x,y])=>!!s[0](x,y)===!!x&&!!t[0](y,x)===!!y);if(ok.length===1)list.push([s,t,ok[0]]);}));
@@ -125,9 +123,10 @@ const G=[
 [2,['N-back (2 qadam)','N-back (2 шага)','N-back (2 steps)'],k=>{const s=[];for(let i=0;i<7+(k/5|0);i++)s.push(i>1&&!rnd(3)?s[i-2]:rnd(9));
  return{q:T(['Yonayotgan katak 2 qadam oldingisi bilan bir xil bo‘lsa, tugmani bosing','Нажмите, если клетка совпала с той, что была 2 шага назад','Press if the cell matches the one 2 steps back']),art:'',nback:s,why:''};}]
 ];
- 
+
 /* ===== Interfeys ===== */
-let g,k,score,cur,timers=[],answered;
+const AGE_LABELS=['5-7','8-11','12+'];
+let g,ageGroup,k,score,cur,timers=[],answered;
 const stop=()=>{timers.forEach(clearTimeout);timers=[];};
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const total=()=>g[3]||20;
@@ -138,7 +137,7 @@ function home(){
  ['5–7','8–11','12+'].map((age,a)=>`<h2>${age} ${T(UI.yrs)}</h2><div class="grid">${G.map((x,i)=>x[0]===a?`<button class="glass" onclick="open_(${i})">${T(x[1])}<br><span>${x[3]||20} × ${T(UI.q)}</span></button>`:'').join('')}</div>`).join('');
 }
 function open_(i){
- stop();g=G[i];k=score=0;dlg.showModal();
+ stop();g=G[i];ageGroup=AGE_LABELS[g[0]]||'-';k=score=0;dlg.showModal();
  if(g[4]){view.innerHTML=`<h2>${T(g[1])}</h2><h3>${T(UI.how)}</h3><div class="why">${T(g[4])}</div><button class="main" onclick="show()">${T(UI.start)}</button>`;}
  else show();
 }
@@ -206,14 +205,23 @@ function run(){
 function hit(){if(cur.hits&&!answered)cur.hits.add(cur.now);}
 function next(){
  if(++k<total())return show();
- view.innerHTML=`<h2>${T(UI.res)}: ${score}/${total()}</h2>`;
+ const totalQ=total();
+ view.innerHTML=`<h2>${T(UI.res)}: ${score}/${totalQ}</h2>`;
+ if(inTg&&typeof tg.sendData==='function'){
+  tg.sendData(JSON.stringify({
+   name:tg.initDataUnsafe?.user?.first_name||'',
+   ageGroup,
+   topic:g[1][0],
+   score,
+   total:totalQ
+  }));
+ }
 }
 $('x').onclick=()=>dlg.close();
 dlg.addEventListener('close',stop);
 home();
- 
+
 /* ===== Fon animatsiyasi ===== */
-/* Fon: tugunlar tarmog‘i va suzuvchi belgilar */
 const cv=$('bg'),x=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W,H,P,mx=-999,my=-999;
 function size(){
@@ -241,4 +249,3 @@ addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;});
 addEventListener('resize',size);
 size();
 if(!still)(function loop(){draw();requestAnimationFrame(loop);})();
- 
