@@ -1,3 +1,6 @@
+import hmac
+import hashlib
+from urllib.parse import parse_qsl
 import asyncio
 from datetime import datetime, timedelta, timezone
 import json
@@ -440,22 +443,94 @@ async def reminder_loop(bot: Bot) -> None:
             logger.warning("reminder_loop xatosi: %s", e)
         await asyncio.sleep(20)
 
+CORS_HEADERS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+}
 
+
+def verify_init_data(init_data: str, bot_token: str) -> dict | None:
+    data = dict(parse_qsl(init_data, keep_blank_values=True))
+    received_hash = data.pop("hash", None)
+    if not received_hash:
+        return None
+    check_string = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+    secret = hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
+    calc_hash = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(calc_hash, received_hash):
+        return None
+    return json.loads(data.get("user", "{}"))
+
+
+async def handle_result(request: web.Request) -> web.Response:
+    bot: Bot = request.app["bot"]
+
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "bad json"}, status=400, headers=CORS_HEADERS)
+
+    tg_user = verify_init_data(str(body.get("initData", "")), BOT_TOKEN)
+    if not tg_user or "id" not in tg_user:
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=403, headers=CORS_HEADERS)
+
+    try:
+        level = str(body["level"]).strip()
+        topic = str(body["topic"]).strip()
+        score = int(body["score"])
+        total = int(body["total"])
+    except (KeyError, ValueError, TypeError):
+        return web.json_response({"ok": False, "error": "bad data"}, status=400, headers=CORS_HEADERS)
+
+    if total <= 0:
+        return web.json_response({"ok": False, "error": "bad total"}, status=400, headers=CORS_HEADERS)
+
+    user_id = int(tg_user["id"])
+    pool = require_pool()
+    user = await db.get_user(pool, user_id)
+
+    # Ism: ro'yxatdan o'tgan ism-familiya, bo'lmasa testdan kelgan ism
+    name = (
+        (user.get("full_name") if user else None)
+        or str(body.get("name") or tg_user.get("first_name") or "Foydalanuvchi")
+    ).strip()
+
+    if user:
+        await db.add_score(pool, user_id, topic, score)
+
+    text = f"{name} > {level} > {topic} > {score}/{total}"
+    await bot.send_message(chat_id=user_id, text=text)
+
+    if ADMIN_ID != 0 and user_id != ADMIN_ID:
+        try:
+            await bot.send_message(chat_id=ADMIN_ID, text=text)
+        except Exception as e:
+            logger.warning("Adminga natija yuborilmadi: %s", e)
+
+    return web.json_response({"ok": True}, headers=CORS_HEADERS)
+
+
+async def handle_options(request: web.Request) -> web.Response:
+    return web.Response(status=204, headers=CORS_HEADERS)
 async def health_handler(request: web.Request) -> web.Response:
     return web.Response(text="OK", status=200)
 
 
-async def start_web_server() -> web.AppRunner:
+async def start_web_server(bot: Bot) -> web.AppRunner:
     app = web.Application()
+    app["bot"] = bot
     app.router.add_get("/", health_handler)
     app.router.add_get("/health", health_handler)
+    app.router.add_post("/api/result", handle_result)
+    app.router.add_options("/api/result", handle_options)
 
     runner = web.AppRunner(app)
     await runner.setup()
 
     site = web.TCPSite(runner, host="0.0.0.0", port=PORT)
     await site.start()
-    logger.info("HTTP health server running on 0.0.0.0:%s", PORT)
+    logger.info("HTTP server running on 0.0.0.0:%s", PORT)
     return runner
 
 
@@ -476,7 +551,7 @@ async def main() -> None:
 
     DB_POOL = await db.create_db_pool()
     bot = Bot(token=BOT_TOKEN)
-    runner = await start_web_server()
+    runner = await start_web_server(bot)
 
     try:
         await run_bot(bot)
